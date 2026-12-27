@@ -12,6 +12,15 @@ from .client import _CREATE_NO_WINDOW, StrPath, build_launch_args, find_pyhornet
 from .debug import build_debug_inspect_args, build_debug_launch_args
 from .exceptions import PyHornetCommandError, PyHornetParseError
 from .inject import build_inject_run_args, build_payload_run_args
+from .inspector import (
+    _check_exec_result,
+    build_memory_patch_payload,
+    build_memory_scan_payload,
+    build_set_value_payload,
+    build_snapshot_payload,
+    parse_inspector_payload,
+    temp_payload_file,
+)
 
 
 class AsyncDebugClient:
@@ -153,6 +162,102 @@ class AsyncInjectClient:
         return await self._client._run_json(["inject", "detach", "--pid", str(pid)])
 
 
+class AsyncInspectorClient:
+    """Async Runtime Inspector and Memory Scan/Patch client."""
+
+    def __init__(self, client: AsyncPyHornet) -> None:
+        self._client = client
+
+    async def snapshot(self, pid: int, *, timeout_ms: int = 15000) -> dict[str, Any]:
+        """Capture modules (`__main__` pinned), classes, functions, globals, and strings from `pid`."""
+        with temp_payload_file(build_snapshot_payload()) as path:
+            exec_res = await self._client.inject.run(pid, file=path, timeout_ms=timeout_ms)
+        _check_exec_result(exec_res, "runtime introspection failed")
+        parsed = parse_inspector_payload(
+            [str(self._client.binary), "inject", "run", "--pid", str(pid)],
+            exec_res.get("stdout", ""),
+            "runtime inspector",
+        )
+        parsed["pid"] = pid
+        parsed["duration_ms"] = exec_res.get("duration_ms", 0.0)
+        parsed["captured_at"] = exec_res.get("timestamp", "")
+        return parsed
+
+    async def set_value(
+        self,
+        pid: int,
+        source: str,
+        name: str,
+        value_literal: str,
+        *,
+        timeout_ms: int = 10000,
+        yes: bool = True,
+    ) -> dict[str, Any]:
+        """Safely update a literal value (`source` is `'__main__'`, `'module:...'`, or `'class:...'`)."""
+        code = build_set_value_payload(source, name, value_literal)
+        with temp_payload_file(code) as path:
+            exec_res = await self._client.inject.run(pid, file=path, timeout_ms=timeout_ms, yes=yes)
+        _check_exec_result(exec_res, "failed to update runtime value")
+        return parse_inspector_payload(
+            [str(self._client.binary), "inject", "run", "--pid", str(pid)],
+            exec_res.get("stdout", ""),
+            "set-value",
+        )
+
+    async def memory_scan(
+        self,
+        pid: int,
+        query: str = "",
+        *,
+        exact: bool = False,
+        case_sensitive: bool = False,
+        value_type: str = "any",
+        narrow_to: Optional[Sequence[Mapping[str, Any]]] = None,
+        timeout_ms: int = 20000,
+    ) -> dict[str, Any]:
+        """Scan live Python objects for strings, ints, floats, or bools (supports narrowing via `narrow_to`)."""
+        code = build_memory_scan_payload(
+            query,
+            exact=exact,
+            case_sensitive=case_sensitive,
+            value_type=value_type,
+            narrow_to=narrow_to,
+        )
+        with temp_payload_file(code) as path:
+            exec_res = await self._client.inject.run(pid, file=path, timeout_ms=timeout_ms)
+        _check_exec_result(exec_res, "memory scan failed")
+        parsed = parse_inspector_payload(
+            [str(self._client.binary), "inject", "run", "--pid", str(pid)],
+            exec_res.get("stdout", ""),
+            "memory scan",
+        )
+        parsed["duration_ms"] = exec_res.get("duration_ms", 0.0)
+        return parsed
+
+    async def memory_patch(
+        self,
+        pid: int,
+        owner_id: str,
+        location: str,
+        key: str,
+        value_type: str,
+        new_value: str,
+        *,
+        timeout_ms: int = 10000,
+        yes: bool = True,
+    ) -> dict[str, Any]:
+        """Patch a live Python object reference returned by `memory_scan` or `snapshot`."""
+        code = build_memory_patch_payload(owner_id, location, key, value_type, new_value)
+        with temp_payload_file(code) as path:
+            exec_res = await self._client.inject.run(pid, file=path, timeout_ms=timeout_ms, yes=yes)
+        _check_exec_result(exec_res, "memory patch failed")
+        return parse_inspector_payload(
+            [str(self._client.binary), "inject", "run", "--pid", str(pid)],
+            exec_res.get("stdout", ""),
+            "memory patch",
+        )
+
+
 class AsyncWorkflowClient:
     """Async wrapper for `pyhornet workflow` subcommands."""
 
@@ -186,6 +291,7 @@ class AsyncPyHornet:
 
         self.debug = AsyncDebugClient(self)
         self.inject = AsyncInjectClient(self)
+        self.inspector = AsyncInspectorClient(self)
         self.workflows = AsyncWorkflowClient(self)
 
     async def raw(

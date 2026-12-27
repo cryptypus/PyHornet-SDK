@@ -14,6 +14,7 @@ from typing import Any, Optional, Sequence, Union
 from .debug import DebugClient
 from .exceptions import PyHornetCommandError, PyHornetNotFoundError, PyHornetParseError
 from .inject import InjectClient
+from .inspector import InspectorClient
 from .workflows import WorkflowClient
 
 StrPath = Union[str, PathLike[str]]
@@ -104,6 +105,7 @@ class PyHornet:
 
         self.debug = DebugClient(self)
         self.inject = InjectClient(self)
+        self.inspector = InspectorClient(self)
         self.workflows = WorkflowClient(self)
 
     def raw(

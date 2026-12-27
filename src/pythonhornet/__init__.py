@@ -3,6 +3,7 @@
 from .async_client import (
     AsyncDebugClient,
     AsyncInjectClient,
+    AsyncInspectorClient,
     AsyncPayloadsClient,
     AsyncPyHornet,
     AsyncWorkflowClient,
@@ -16,9 +17,10 @@ from .exceptions import (
     PyHornetParseError,
 )
 from .inject import InjectClient, PayloadsClient
+from .inspector import InspectorClient
 from .workflows import WorkflowClient
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "__version__",
@@ -28,6 +30,8 @@ __all__ = [
     "AsyncDebugClient",
     "InjectClient",
     "AsyncInjectClient",
+    "InspectorClient",
+    "AsyncInspectorClient",
     "PayloadsClient",
     "AsyncPayloadsClient",
     "WorkflowClient",
