@@ -36,7 +36,7 @@
 Requires [PyHornet](https://github.com/cryptypus/PyHornet/releases) installed (`pyhornet.exe` on `PATH`, set via `PYHORNET_BIN`, or passed directly as `PyHornet(binary=...)`).
 
 ```powershell
-pip install git+https://github.com/cryptypus/PyHornet-SDK.git
+pip install pyhornet-sdk
 ```
 
 ## Quick Start
