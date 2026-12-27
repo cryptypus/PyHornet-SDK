@@ -1,0 +1,89 @@
+<div align="center">
+  <h1>PyHornet-SDK</h1>
+
+  <p><strong>Zero-dependency Python SDK for the <a href="https://github.com/cryptypus/PyHornet">PyHornet</a> CLI.</strong></p>
+
+  <p>
+    <a href="https://github.com/cryptypus/PyHornet-SDK/releases"><img alt="Release" src="https://img.shields.io/badge/RELEASE-V0.1.0-10b981?style=for-the-badge&labelColor=2b313a" /></a>
+    <img alt="Platform" src="https://img.shields.io/badge/PLATFORM-WINDOWS%20X64-2563eb?style=for-the-badge&labelColor=2b313a" />
+    <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/LICENSE-MIT-64748b?style=for-the-badge&labelColor=2b313a" /></a>
+  </p>
+
+  <p>
+    <img alt="Python" src="https://img.shields.io/badge/Python-3.9+-3776AB?style=flat-square&logo=python&logoColor=white&labelColor=1c2026" />
+    <img alt="PyHornet CLI" src="https://img.shields.io/badge/Backend-PyHornet%20CLI-b7410e?style=flat-square&logo=rust&logoColor=white&labelColor=1c2026" />
+    <img alt="Zero Dependencies" src="https://img.shields.io/badge/Dependencies-none-10b981?style=flat-square&labelColor=1c2026" />
+  </p>
+
+  <p>
+    <a href="#install">Install</a> ·
+    <a href="#quick-start">Quick Start</a> ·
+    <a href="#api">API</a> ·
+    <a href="#development">Development</a>
+  </p>
+</div>
+
+---
+
+## Install
+
+Requires [PyHornet](https://github.com/cryptypus/PyHornet/releases) installed (`pyhornet.exe` on `PATH`, set via `PYHORNET_BIN`, or passed directly as `PyHornet(binary=...)`).
+
+```powershell
+pip install git+https://github.com/cryptypus/PyHornet-SDK.git
+```
+
+## Quick Start
+
+```python
+from pythonhornet import PyHornet
+
+ph = PyHornet()
+
+# Discover running Python processes & interpreters
+procs = ph.scan()
+runtimes = ph.runtimes()
+
+# Static inspection of a script or packaged executable
+report = ph.detect(r".\dist\MyApp.exe")
+
+# Run code or a built-in payload inside a live Python process
+res = ph.inject.run(pid=4820, code="import sys; print(sys.version)")
+info = ph.inject.payloads.run("runtime-info", pid=4820)
+
+# Launch & inspect debug sessions
+session = ph.debug.launch(r".\app.py", stop_on_entry=True, breakpoints=[18])
+sessions = ph.debug.sessions()
+```
+
+## API
+
+| Namespace | Methods |
+| --- | --- |
+| `PyHornet` | `version()`, `scan()`, `inspect(path)`, `detect(file)`, `runtimes()`, `runtime_info(pid)`, `launch(script, ...)`, `logs(limit)`, `doctor()`, `raw(args, ...)` |
+| `ph.inject` | `list()`, `inspect(pid)`, `attach(pid)`, `status(pid)`, `run(pid, code=..., file=...)`, `history(limit)`, `detach(pid)` |
+| `ph.inject.payloads` | `list()`, `show(id)`, `run(id, pid, yes=...)` |
+| `ph.debug` | `launch(target, ...)`, `processes()`, `inspect(pid=..., file=...)`, `status(pid)`, `attach(pid)`, `sessions()`, `detach(pid)` |
+| `ph.workflows` | `list()`, `run(target)` |
+
+Binary resolution order: `PyHornet(binary=...)` → `PYHORNET_BIN` → `PATH` → standard `%ProgramFiles%` / `%LOCALAPPDATA%` install directories.
+
+Errors inherit from `PyHornetError`: `PyHornetNotFoundError`, `PyHornetCommandError`, and `PyHornetParseError`.
+
+## Development
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+python -m unittest discover -s tests -v
+```
+
+To run the optional live CLI smoke test:
+
+```powershell
+$env:PYHORNET_BIN = "C:\path\to\pyhornet.exe"
+python -m unittest discover -s tests -v
+```
+
+## License
+
+[MIT](LICENSE)
