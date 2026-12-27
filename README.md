@@ -56,11 +56,28 @@ session = ph.debug.launch(r".\app.py", stop_on_entry=True, breakpoints=[18])
 sessions = ph.debug.sessions()
 ```
 
+Async (`AsyncPyHornet` mirrors every sync method and namespace):
+
+```python
+import asyncio
+from pythonhornet import AsyncPyHornet
+
+async def main() -> None:
+    ph = AsyncPyHornet()
+    procs, runtimes, payloads = await asyncio.gather(
+        ph.scan(),
+        ph.runtimes(),
+        ph.inject.payloads.list(),
+    )
+
+asyncio.run(main())
+```
+
 ## API
 
 | Namespace | Methods |
 | --- | --- |
-| `PyHornet` | `version()`, `scan()`, `inspect(path)`, `detect(file)`, `runtimes()`, `runtime_info(pid)`, `launch(script, ...)`, `logs(limit)`, `doctor()`, `raw(args, ...)` |
+| `PyHornet` / `AsyncPyHornet` | `version()`, `scan()`, `inspect(path)`, `detect(file)`, `runtimes()`, `runtime_info(pid)`, `launch(script, ...)`, `logs(limit)`, `doctor()`, `raw(args, ...)` |
 | `ph.inject` | `list()`, `inspect(pid)`, `attach(pid)`, `status(pid)`, `run(pid, code=..., file=...)`, `history(limit)`, `detach(pid)` |
 | `ph.inject.payloads` | `list()`, `show(id)`, `run(id, pid, yes=...)` |
 | `ph.debug` | `launch(target, ...)`, `processes()`, `inspect(pid=..., file=...)`, `status(pid)`, `attach(pid)`, `sessions()`, `detach(pid)` |
