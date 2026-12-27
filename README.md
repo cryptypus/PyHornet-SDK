@@ -1,7 +1,11 @@
 <div align="center">
+  <a href="https://github.com/cryptypus/PyHornet">
+    <img alt="PyHornet Icon" src="https://raw.githubusercontent.com/cryptypus/PyHornet/main/assets/icons/pyhornet.svg" width="84" />
+  </a>
+
   <h1>PyHornet-SDK</h1>
 
-  <p><strong>Zero-dependency Python SDK for the <a href="https://github.com/cryptypus/PyHornet">PyHornet</a> CLI.</strong></p>
+  <p><strong>Zero-dependency Python SDK (sync &amp; async) for the <a href="https://github.com/cryptypus/PyHornet">PyHornet</a> CLI.</strong></p>
 
   <p>
     <a href="https://github.com/cryptypus/PyHornet-SDK/releases"><img alt="Release" src="https://img.shields.io/badge/RELEASE-V0.1.0-10b981?style=for-the-badge&labelColor=2b313a" /></a>
@@ -10,8 +14,10 @@
   </p>
 
   <p>
-    <img alt="Python" src="https://img.shields.io/badge/Python-3.9+-3776AB?style=flat-square&logo=python&logoColor=white&labelColor=1c2026" />
-    <img alt="PyHornet CLI" src="https://img.shields.io/badge/Backend-PyHornet%20CLI-b7410e?style=flat-square&logo=rust&logoColor=white&labelColor=1c2026" />
+    <img alt="Python 3.9+" src="https://img.shields.io/badge/Python-3.9+-3776AB?style=flat-square&logo=python&logoColor=white&labelColor=1c2026" />
+    <a href="https://github.com/cryptypus/PyHornet"><img alt="PyHornet CLI" src="https://img.shields.io/badge/Backend-PyHornet%20CLI-b7410e?style=flat-square&logo=rust&logoColor=white&labelColor=1c2026" /></a>
+    <a href="https://github.com/cryptypus/PyHornet-SDK"><img alt="GitHub" src="https://img.shields.io/badge/Repo-PyHornet--SDK-334155?style=flat-square&logo=github&logoColor=white&labelColor=1c2026" /></a>
+    <img alt="API" src="https://img.shields.io/badge/API-sync%20%2B%20async-0284c7?style=flat-square&labelColor=1c2026" />
     <img alt="Zero Dependencies" src="https://img.shields.io/badge/Dependencies-none-10b981?style=flat-square&labelColor=1c2026" />
   </p>
 
@@ -86,6 +92,13 @@ asyncio.run(main())
 Binary resolution order: `PyHornet(binary=...)` → `PYHORNET_BIN` → `PATH` → standard `%ProgramFiles%` / `%LOCALAPPDATA%` install directories.
 
 Errors inherit from `PyHornetError`: `PyHornetNotFoundError`, `PyHornetCommandError`, and `PyHornetParseError`.
+
+## Examples
+
+- [basic_scan.py](examples/basic_scan.py) — sync environment, runtime, process, and file detection
+- [inject_code.py](examples/inject_code.py) — attach, execute inline code, run `runtime-info`, and detach
+- [debug_launch.py](examples/debug_launch.py) — inspect and launch a debug session
+- [async_overview.py](examples/async_overview.py) — concurrent discovery with `AsyncPyHornet`
 
 ## Development
 
