@@ -11,6 +11,37 @@ if TYPE_CHECKING:
 StrPath = Union[str, PathLike[str]]
 
 
+def build_inject_run_args(
+    pid: int,
+    *,
+    code: Optional[str] = None,
+    file: Optional[StrPath] = None,
+    timeout_ms: int = 15000,
+    yes: bool = False,
+) -> list[str]:
+    """Build CLI arguments for `pyhornet inject run`."""
+    if (code is None) == (file is None):
+        raise ValueError("Provide exactly one of 'code' or 'file'.")
+    cmd = ["inject", "run", "--pid", str(pid)]
+    if code is not None:
+        cmd.extend(["--code", code])
+    else:
+        cmd.extend(["--file", str(file)])
+    if timeout_ms != 15000:
+        cmd.extend(["--timeout-ms", str(timeout_ms)])
+    if yes:
+        cmd.append("--yes")
+    return cmd
+
+
+def build_payload_run_args(payload_id: str, pid: int, *, yes: bool = False) -> list[str]:
+    """Build CLI arguments for `pyhornet inject payloads run`."""
+    cmd = ["inject", "payloads", "run", payload_id, "--pid", str(pid)]
+    if yes:
+        cmd.append("--yes")
+    return cmd
+
+
 class PayloadsClient:
     """List, inspect, and run built-in or custom payloads via `pyhornet inject payloads`."""
 
@@ -27,10 +58,7 @@ class PayloadsClient:
 
     def run(self, payload_id: str, pid: int, *, yes: bool = False) -> dict[str, Any]:
         """Execute a payload inside a target PID."""
-        cmd = ["inject", "payloads", "run", payload_id, "--pid", str(pid)]
-        if yes:
-            cmd.append("--yes")
-        return self._client._run_json(cmd)
+        return self._client._run_json(build_payload_run_args(payload_id, pid, yes=yes))
 
 
 class InjectClient:
@@ -69,18 +97,9 @@ class InjectClient:
         yes: bool = False,
     ) -> dict[str, Any]:
         """Execute inline Python code or a script file inside a target PID."""
-        if (code is None) == (file is None):
-            raise ValueError("Provide exactly one of 'code' or 'file'.")
-        cmd = ["inject", "run", "--pid", str(pid)]
-        if code is not None:
-            cmd.extend(["--code", code])
-        else:
-            cmd.extend(["--file", str(file)])
-        if timeout_ms != 15000:
-            cmd.extend(["--timeout-ms", str(timeout_ms)])
-        if yes:
-            cmd.append("--yes")
-        return self._client._run_json(cmd)
+        return self._client._run_json(
+            build_inject_run_args(pid, code=code, file=file, timeout_ms=timeout_ms, yes=yes)
+        )
 
     def history(self, limit: int = 30) -> list[dict[str, Any]]:
         """Return persisted runtime execution history."""

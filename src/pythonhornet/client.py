@@ -65,6 +65,27 @@ def find_pyhornet_binary(binary: Optional[StrPath] = None) -> Path:
     )
 
 
+def build_launch_args(
+    script: StrPath,
+    *,
+    debug: bool = False,
+    profile: bool = False,
+    interpreter: Optional[StrPath] = None,
+    level: str = "standard",
+) -> list[str]:
+    """Build CLI arguments for `pyhornet launch`."""
+    cmd = ["launch", str(script)]
+    if debug:
+        cmd.append("--debug")
+    if profile:
+        cmd.append("--profile")
+    if interpreter is not None:
+        cmd.extend(["--interpreter", str(interpreter)])
+    if level != "standard":
+        cmd.extend(["--level", level])
+    return cmd
+
+
 class PyHornet:
     """High-level Python client around the `pyhornet.exe` CLI."""
 
@@ -161,16 +182,9 @@ class PyHornet:
         level: str = "standard",
     ) -> dict[str, Any]:
         """Launch a Python script under PyHornet monitoring, profiling, or debugging."""
-        cmd = ["launch", str(script)]
-        if debug:
-            cmd.append("--debug")
-        if profile:
-            cmd.append("--profile")
-        if interpreter is not None:
-            cmd.extend(["--interpreter", str(interpreter)])
-        if level != "standard":
-            cmd.extend(["--level", level])
-        return self._run_json(cmd)
+        return self._run_json(
+            build_launch_args(script, debug=debug, profile=profile, interpreter=interpreter, level=level)
+        )
 
     def logs(self, limit: int = 50) -> list[dict[str, Any]]:
         """View stored runtime event logs."""

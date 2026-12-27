@@ -11,6 +11,66 @@ if TYPE_CHECKING:
 StrPath = Union[str, PathLike[str]]
 
 
+def build_debug_launch_args(
+    target: StrPath,
+    *,
+    args: Optional[str] = None,
+    cwd: Optional[StrPath] = None,
+    env: Optional[Mapping[str, str]] = None,
+    interpreter: Optional[StrPath] = None,
+    mode: str = "auto",
+    level: str = "standard",
+    stop_on_entry: bool = False,
+    break_on_exceptions: bool = False,
+    external_console: bool = False,
+    breakpoints: Optional[Sequence[int]] = None,
+    trailing_args: Optional[Sequence[str]] = None,
+    debuggable: bool = False,
+) -> list[str]:
+    """Build CLI arguments for `pyhornet debug launch`."""
+    cmd = ["debug", "launch", str(target)]
+    if debuggable:
+        cmd.append("--debuggable")
+    if args is not None:
+        cmd.extend(["--args", args])
+    if cwd is not None:
+        cmd.extend(["--cwd", str(cwd)])
+    if env:
+        for key, value in env.items():
+            cmd.extend(["--env", f"{key}={value}"])
+    if interpreter is not None:
+        cmd.extend(["--interpreter", str(interpreter)])
+    if mode != "auto":
+        cmd.extend(["--mode", mode])
+    if level != "standard":
+        cmd.extend(["--level", level])
+    if stop_on_entry:
+        cmd.append("--stop-on-entry")
+    if break_on_exceptions:
+        cmd.append("--break-on-exceptions")
+    if external_console:
+        cmd.append("--external-console")
+    if breakpoints:
+        for line in breakpoints:
+            cmd.extend(["--bp", str(line)])
+    if trailing_args:
+        cmd.append("--")
+        cmd.extend(trailing_args)
+    return cmd
+
+
+def build_debug_inspect_args(*, pid: Optional[int] = None, file: Optional[StrPath] = None) -> list[str]:
+    """Build CLI arguments for `pyhornet debug inspect`."""
+    if (pid is None) == (file is None):
+        raise ValueError("Provide exactly one of 'pid' or 'file'.")
+    cmd = ["debug", "inspect"]
+    if pid is not None:
+        cmd.extend(["--pid", str(pid)])
+    else:
+        cmd.extend(["--file", str(file)])
+    return cmd
+
+
 class DebugClient:
     """Manage debug launches, runtime inspection, and attachments via `pyhornet debug`."""
 
@@ -35,34 +95,21 @@ class DebugClient:
         debuggable: bool = False,
     ) -> Any:
         """Launch a `.py`/`.pyw` script or supported Python `.exe` under PyHornet debugging."""
-        cmd = ["debug", "launch", str(target)]
-        if debuggable:
-            cmd.append("--debuggable")
-        if args is not None:
-            cmd.extend(["--args", args])
-        if cwd is not None:
-            cmd.extend(["--cwd", str(cwd)])
-        if env:
-            for key, value in env.items():
-                cmd.extend(["--env", f"{key}={value}"])
-        if interpreter is not None:
-            cmd.extend(["--interpreter", str(interpreter)])
-        if mode != "auto":
-            cmd.extend(["--mode", mode])
-        if level != "standard":
-            cmd.extend(["--level", level])
-        if stop_on_entry:
-            cmd.append("--stop-on-entry")
-        if break_on_exceptions:
-            cmd.append("--break-on-exceptions")
-        if external_console:
-            cmd.append("--external-console")
-        if breakpoints:
-            for line in breakpoints:
-                cmd.extend(["--bp", str(line)])
-        if trailing_args:
-            cmd.append("--")
-            cmd.extend(trailing_args)
+        cmd = build_debug_launch_args(
+            target,
+            args=args,
+            cwd=cwd,
+            env=env,
+            interpreter=interpreter,
+            mode=mode,
+            level=level,
+            stop_on_entry=stop_on_entry,
+            break_on_exceptions=break_on_exceptions,
+            external_console=external_console,
+            breakpoints=breakpoints,
+            trailing_args=trailing_args,
+            debuggable=debuggable,
+        )
         return self._client._run_json(cmd)
 
     def processes(self) -> list[dict[str, Any]]:
@@ -76,14 +123,7 @@ class DebugClient:
         file: Optional[StrPath] = None,
     ) -> dict[str, Any]:
         """Inspect a running process (`pid`) or a file/executable (`file`)."""
-        if (pid is None) == (file is None):
-            raise ValueError("Provide exactly one of 'pid' or 'file'.")
-        cmd = ["debug", "inspect"]
-        if pid is not None:
-            cmd.extend(["--pid", str(pid)])
-        else:
-            cmd.extend(["--file", str(file)])
-        return self._client._run_json(cmd)
+        return self._client._run_json(build_debug_inspect_args(pid=pid, file=file))
 
     def status(self, pid: int) -> dict[str, Any]:
         """Show debug status for a running PID."""
